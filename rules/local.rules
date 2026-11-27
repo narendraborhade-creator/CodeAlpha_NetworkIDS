@@ -1,0 +1,29 @@
+# ==============================================================================
+# CodeAlpha Cyber Security Internship — Task 4: Network Intrusion Detection System
+# Snort 3 / Suricata Custom Detection Ruleset (local.rules)
+# Author: Narendra Vijay Borhade (Student ID: CA/DF1/437829)
+# ==============================================================================
+
+# SID 1000001: ICMP Ping Sweep / Host Reconnaissance
+alert icmp any any -> $HOME_NET any (msg:"CODEALPHA RECON ICMP Ping Sweep Detected"; itype:8; threshold:type both, track by_src, count 5, seconds 10; classtype:attempted-recon; sid:1000001; rev:1;)
+
+# SID 1000002: TCP SYN Port Scan (Nmap / Masscan style)
+alert tcp any any -> $HOME_NET any (msg:"CODEALPHA RECON TCP SYN Port Scan Detected"; flags:S,12; threshold:type both, track by_src, count 10, seconds 5; classtype:attempted-recon; sid:1000002; rev:1;)
+
+# SID 1000003: SSH Brute-Force Connection Flood
+alert tcp any any -> $HOME_NET 22 (msg:"CODEALPHA CRED-ACCESS SSH Brute Force Attempt"; flow:to_server; flags:S; threshold:type both, track by_src, count 6, seconds 30; classtype:attempted-admin; sid:1000003; rev:1;)
+
+# SID 1000004: HTTP SQL Injection Attempt (UNION SELECT / Boolean Tautology)
+alert http any any -> $HOME_NET any (msg:"CODEALPHA WEB-ATTACK SQL Injection Payload Detected"; flow:to_server,established; http.uri; pcre:"/(union\s+select|or\s+['\"]?1['\"]?\s*=\s*['\"]?1)/i"; classtype:web-application-attack; sid:1000004; rev:1;)
+
+# SID 1000005: HTTP Cross-Site Scripting (XSS) Attempt
+alert http any any -> $HOME_NET any (msg:"CODEALPHA WEB-ATTACK Reflected XSS Script Tag Detected"; flow:to_server,established; http.uri; content:"<script"; nocase; classtype:web-application-attack; sid:1000005; rev:1;)
+
+# SID 1000006: HTTP Directory / Path Traversal Attempt
+alert http any any -> $HOME_NET any (msg:"CODEALPHA WEB-ATTACK Path Traversal (/etc/passwd)"; flow:to_server,established; http.uri; content:"../"; content:"etc/passwd"; distance:0; classtype:web-application-attack; sid:1000006; rev:1;)
+
+# SID 1000007: Potential Reverse Shell / Netcat Command Execution
+alert tcp $HOME_NET any -> $EXTERNAL_NET any (msg:"CODEALPHA C2 Possible Reverse Shell Traffic (/bin/sh)"; flow:established; content:"/bin/sh"; nocase; classtype:trojan-activity; sid:1000007; rev:1;)
+
+# SID 1000008: Suspicious DNS Tunneling / Long Subdomain Exfiltration
+alert dns $HOME_NET any -> any 53 (msg:"CODEALPHA EXFIL Suspicious High-Length DNS Query"; dns.query; content:"."; pcre:"/^[a-f0-9]{24,}\./i"; classtype:policy-violation; sid:1000008; rev:1;)
